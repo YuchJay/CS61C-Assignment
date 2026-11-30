@@ -51,11 +51,15 @@ map:
     sw s1, 4(sp)
     sw s0, 8(sp)
 
+    # !head
     beq a0, x0, done    # if we were given a null pointer, we're done.
 
+    # s0 = head
     add s0, a0, x0      # save address of this node in s0
+    # s1 = f
     add s1, a1, x0      # save address of function in s1
-    add t0, x0, x0      # t0 is a counter
+    # t0 = 0 (byte offset into the array)
+    add t0, x0, x0      # t0 is a byte offset into the array
 
     # remember that each node is 12 bytes long:
     # - 4 for the array pointer
@@ -66,20 +70,39 @@ map:
     # are modified by the callees, even when we know the content inside the functions 
     # we call. this is to enforce the abstraction barrier of calling convention.
 mapLoop:
-    add t1, s0, x0      # load the address of the array of current node into t1
+    # t1 = node->arr
+    lw t1, 0(s0)        # load the address of the array of current node into t1
+    # t2 = size * 4
     lw t2, 4(s0)        # load the size of the node's array into t2
+    slli t2, t2, 2      # convert the element count into a byte count
 
-    add t1, t1, t0      # offset the array address by the count
+    # t1 = arr + count*4
+    add t1, t1, t0      # offset the array address by the byte count
+    # a0 = *t1
     lw a0, 0(t1)        # load the value at that address into a0
+
+    # f may clobber temporary registers, so spill the live ones to the stack
+    addi sp, sp, -12
+    sw t0, 0(sp)
+    sw t1, 4(sp)
+    sw t2, 8(sp)
 
     jalr s1             # call the function on that value.
 
+    lw t0, 0(sp)
+    lw t1, 4(sp)
+    lw t2, 8(sp)
+    addi sp, sp, 12
+
+    # *t1 = f(a0)
     sw a0, 0(t1)        # store the returned value back into the array
-    addi t0, t0, 1      # increment the count
+    addi t0, t0, 4      # advance to the next word (4 bytes)
     bne t0, t2, mapLoop # repeat if we haven't reached the array size yet
 
-    la a0, 8(s0)        # load the address of the next node into a0
-    lw a1, 0(s1)        # put the address of the function back into a1 to prepare for the recursion
+    # a0 = next
+    lw a0, 8(s0)        # load the address of the next node into a0
+    # a1 = f
+    add a1, s1, x0      # put the address of the function back into a1 to prepare for the recursion
 
     jal  map            # recurse
 done:

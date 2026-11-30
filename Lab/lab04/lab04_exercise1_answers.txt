@@ -1,0 +1,62 @@
+CS61C Lab 04 - Exercise 1: The Five Mistakes in map() (megalistmanips.s)
+
+struct node { int *arr; int size; struct node *next; }
+  offset 0: arr (pointer)    offset 4: size (int)    offset 8: next (pointer)
+
+Only s0 and s1 are used from the save-register set. All other values that must
+survive the call to f are temporary registers spilled to the stack, which is
+exactly the caller-saved convention asked for (no s2-s11).
+
+Check: java -jar venus.jar megalistmanips.s -cc   ->   Found 0 warnings!
+
+1) WRONG VALUE LOADED AS THE ARRAY BASE
+   Before: add t1, s0, x0
+   After:  lw  t1, 0(s0)
+   Why: s0 holds the address of the NODE. node->arr is a pointer stored at
+   offset 0 of that node. add only copies the node address into t1, so
+   0(t1) would read node->arr itself as if it were an element, and the store
+   would overwrite node->arr. lw loads the array base address.
+
+2) ELEMENT OFFSET NOT SCALED BY 4 BYTES
+   Before: add t1, t1, t0  with  addi t0, t0, 1
+   After:  slli t2, t2, 2        # loop bound in bytes: t2 = size * 4
+           add t1, t1, t0        # t1 = arr + byte offset
+           addi t0, t0, 4        # advance one word
+   Why: t1 is a byte address, but t0 counted elements. Consecutive iterations
+   were only 1 byte apart, and the loop compared a byte offset with an element
+   count. (Equivalent fix: slli t3, t0, 2 ; add t1, t1, t3, leaving t0 and t2
+   as element counts.)
+
+3) CALLER-SAVED REGISTERS NOT SAVED AROUND jalr s1
+   Before: jalr s1
+           sw a0, 0(t1) ; addi t0, t0, 4 ; bne t0, t2, mapLoop
+   After:  addi sp, sp, -12
+           sw t0, 0(sp)
+           sw t1, 4(sp)
+           sw t2, 8(sp)
+           jalr s1
+           lw t0, 0(sp)
+           lw t1, 4(sp)
+           lw t2, 8(sp)
+           addi sp, sp, 12
+   Why: f may modify any temporary register. t0 (offset), t1 (element address)
+   and t2 (loop bound) are all still needed after the call, so they must be
+   saved on the stack before jalr and restored afterwards. (mystery really does
+   clobber t1: it uses t1 for a0*a0.)
+
+4) la USED WHERE A WORD MUST BE LOADED
+   Before: la a0, 8(s0)
+   After:  lw a0, 8(s0)
+   Why: node->next is a pointer stored in memory at offset 8; it must be read
+   with lw. la does not accept an offset(base) operand, so this line does not
+   even assemble in Venus ("wrong # of arguments").
+
+5) PASSING s1'S CONTENTS INSTEAD OF THE FUNCTION ADDRESS
+   Before: lw a1, 0(s1)
+   After:  add a1, s1, x0        (same as mv a1, s1)
+   Why: s1 already contains f, the function pointer that was passed in a1.
+   lw would fetch the first instruction word of f, not the address f itself,
+   so the next recursive call would jump into garbage.
+
+Note: done needs no change. It restores ra, s1 and s0 and frees the same
+12-byte frame that the prologue created.
