@@ -1,4 +1,4 @@
-#!/usr/bin/env python
+#!/usr/bin/env python3
 
 import os
 import os.path
@@ -32,7 +32,7 @@ class TestCase():
         stdinf = open('nul')
       except Exception as e:
          print("Could not open nul or /dev/null. Program will most likely error now.")
-    proc = subprocess.Popen(["java","-jar",logisim_location,"-tty","table",self.circfile], stdin=stdinf, stdout=subprocess.PIPE)
+    proc = subprocess.Popen(["java","-jar",logisim_location,"-tty","table,binary,tabs",self.circfile], stdin=stdinf, stdout=subprocess.PIPE)
     try:
       reference = open(self.tracefile)
       passed = compare_unbounded(proc.stdout,reference, filename)
@@ -46,12 +46,27 @@ class TestCase():
     else:
       return (False, "Did not match expected output")
 
+def read_data_line(stream):
+  """Read the next data line from Logisim's table output.
+
+  Newer logisim-evolution versions print a column-header line before the
+  data (e.g. "x NAND_OUT ..."); skip any line containing letters.
+  """
+  while True:
+    raw = stream.readline()
+    if raw == b'':
+      return ''
+    line = raw.rstrip().decode("utf-8", "namereplace")
+    if re.search(r'[A-Za-z]', line):
+      continue
+    return line.replace(" ", "")
+
 def compare_unbounded(student_out, reference_out, filename):
   passed = True
   student_output_array = []
   while True:
-    line1 = student_out.readline().rstrip().decode("utf-8", "namereplace")
-    line2 = reference_out.readline().rstrip()
+    line1 = read_data_line(student_out)
+    line2 = reference_out.readline().rstrip().replace(" ", "")
     if line2 == '':
       break
     student_output_array.append(line1)
