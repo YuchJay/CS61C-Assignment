@@ -3,6 +3,13 @@ from framework import AssemblyTest, print_coverage
 
 
 class TestAbs(TestCase):
+    def test_minus_one(self):
+        t = AssemblyTest(self, "abs.s")
+        t.input_scalar("a0", -1)
+        t.call("abs")
+        t.check_scalar("a0", 1)
+        t.execute()
+
     def test_zero(self):
         t = AssemblyTest(self, "abs.s")
         # load 0 into register a0
@@ -43,6 +50,24 @@ class TestRelu(TestCase):
         # generate the `assembly/TestRelu_test_simple.s` file and run it through venus
         t.execute()
 
+    def test_length_zero(self):
+        t = AssemblyTest(self, "relu.s")
+        array0 = t.array([1, -2, 3])
+        t.input_array("a0", array0)
+        # a length of 0 is invalid: relu should exit with code 78
+        t.input_scalar("a1", 0)
+        t.call("relu")
+        t.execute(code=78)
+
+    def test_length_negative(self):
+        t = AssemblyTest(self, "relu.s")
+        array0 = t.array([1, -2, 3])
+        t.input_array("a0", array0)
+        # a negative length is invalid: relu should exit with code 78
+        t.input_scalar("a1", -1)
+        t.call("relu")
+        t.execute(code=78)
+
     @classmethod
     def tearDownClass(cls):
         print_coverage("relu.s", verbose=False)
@@ -52,17 +77,52 @@ class TestArgmax(TestCase):
     def test_simple(self):
         t = AssemblyTest(self, "argmax.s")
         # create an array in the data section
-        raise NotImplementedError("TODO")
-        # TODO
+        array0 = t.array([1, 0, 2, 4, 5, 0, 4, 6])
         # load address of the array into register a0
-        # TODO
+        t.input_array("a0", array0)
         # set a1 to the length of the array
-        # TODO
+        t.input_scalar("a1", len(array0))
         # call the `argmax` function
-        # TODO
+        t.call("argmax")
         # check that the register a0 contains the correct output
-        # TODO
+        t.check_scalar("a0", 7)
         # generate the `assembly/TestArgmax_test_simple.s` file and run it through venus
+        t.execute()
+
+    def test_length_zero(self):
+        t = AssemblyTest(self, "argmax.s")
+        array0 = t.array([1, 2, 3])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", 0)
+        t.call("argmax")
+        t.execute(code=77)
+    
+    def test_length_negative(self):
+        t = AssemblyTest(self, "argmax.s")
+        array0 = t.array([1, 2, 3])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", -1)
+        t.call("argmax")
+        t.execute(code=77)
+
+    def test_all_negative(self):
+        t = AssemblyTest(self, "argmax.s")
+        array0 = t.array([-5, -2, -9])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", len(array0))
+        t.call("argmax")
+        # the largest value is -2 at index 1
+        t.check_scalar("a0", 1)
+        t.execute()
+
+    def test_ties(self):
+        t = AssemblyTest(self, "argmax.s")
+        array0 = t.array([3, 7, 7, 2])
+        t.input_array("a0", array0)
+        t.input_scalar("a1", len(array0))
+        t.call("argmax")
+        # ties must return the smallest index
+        t.check_scalar("a0", 1)
         t.execute()
 
     @classmethod

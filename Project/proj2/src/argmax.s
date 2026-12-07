@@ -16,19 +16,41 @@
 # =================================================================
 argmax:
 
-    # Prologue
+    # if length < 1, exit with code 77
+    li t0, 1
+    blt a1, t0, error
+
+    # t1 = loop index i
+    li t1, 0
+    # a2 = max, initialized to the first element so all-negative arrays work
+    lw a2, 0(a0)
+    # a3 = max_index
+    li a3, 0
 
 
 loop_start:
+    bge t1, a1, loop_end
+
+    slli t2, t1, 2
+    add t2, t2, a0
+    lw t3, 0(t2)
+
+    # if array[i] <= max, leave it alone
+    bge a2, t3, loop_continue
+
+    # otherwise max = array[i], max_index = i
+    addi a2, t3, 0
+    addi a3, t1, 0
 
 
 loop_continue:
-
+    addi t1, t1, 1
+    j loop_start
 
 loop_end:
-    
-
-    # Epilogue
-
-
+    addi a0, a3, 0
     ret
+
+error:
+    li a1, 77
+    jal exit2
