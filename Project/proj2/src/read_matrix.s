@@ -25,18 +25,95 @@
 #   this function terminates the program with error code 92.
 # ==============================================================================
 read_matrix:
-
     # Prologue
-	
+    addi sp, sp, -28
+    sw ra, 0(sp)
+    sw s0, 4(sp)
+    sw s1, 8(sp)
+    sw s2, 12(sp)
+    sw s3, 16(sp)
+    sw s4, 20(sp)
+    sw s5, 24(sp)
 
+    mv s0, a0       # s0 = filename pointer
+    mv s1, a1       # s1 = rows output pointer (int*)
+    mv s2, a2       # s2 = cols output pointer (int*)
 
+    # Open file for reading (permission = 0)
+    mv a1, s0
+    li a2, 0
+    jal fopen
+    li t0, -1
+    beq a0, t0, error_90
+    mv s3, a0       # s3 = file descriptor
 
+    # Read number of rows (4 bytes) into *s1
+    mv a1, s3
+    mv a2, s1
+    li a3, 4
+    jal fread
+    li t0, 4
+    bne a0, t0, error_91
 
+    # Read number of cols (4 bytes) into *s2
+    mv a1, s3
+    mv a2, s2
+    li a3, 4
+    jal fread
+    li t0, 4
+    bne a0, t0, error_91
 
+    # Compute matrix size in bytes: (*rows) * (*cols) * 4
+    lw t0, 0(s1)
+    lw t1, 0(s2)
+    mul s4, t0, t1
+    slli s4, s4, 2
 
+    # Allocate heap memory for matrix elements
+    mv a0, s4
+    jal malloc
+    beq a0, x0, error_88
+    mv s5, a0       # s5 = pointer to allocated matrix
 
+    # Read matrix elements into allocated buffer
+    mv a1, s3
+    mv a2, s5
+    mv a3, s4
+    jal fread
+    bne a0, s4, error_91
+
+    # Close file
+    mv a1, s3
+    jal fclose
+    li t0, -1
+    beq a0, t0, error_92
+
+    # Return pointer to matrix in a0
+    mv a0, s5
 
     # Epilogue
-
-
+    lw s5, 24(sp)
+    lw s4, 20(sp)
+    lw s3, 16(sp)
+    lw s2, 12(sp)
+    lw s1, 8(sp)
+    lw s0, 4(sp)
+    lw ra, 0(sp)
+    addi sp, sp, 28
     ret
+
+error_88:
+    li a1, 88
+    jal exit2
+
+error_90:
+    li a1, 90
+    jal exit2
+
+error_91:
+    li a1, 91
+    jal exit2
+
+error_92:
+    li a1, 92
+    jal exit2

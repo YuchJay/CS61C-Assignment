@@ -134,17 +134,147 @@ class TestDot(TestCase):
     def test_simple(self):
         t = AssemblyTest(self, "dot.s")
         # create arrays in the data section
-        raise NotImplementedError("TODO")
-        # TODO
+        v0 = t.array([1, 2, 3, 4, 5])
+        v1 = t.array([5, 4, 3, 2, 1])
         # load array addresses into argument registers
-        # TODO
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
         # load array attributes into argument registers
-        # TODO
+        t.input_scalar("a2", len(v0))
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 1)
         # call the `dot` function
         t.call("dot")
         # check the return value
-        # TODO
+        t.check_scalar("a0", 35)
         t.execute()
+
+    def test_stride(self):
+        t = AssemblyTest(self, "dot.s")
+        v0 = t.array([1, 2, 3, 4, 5, 6, 7, 8, 9])
+        v1 = t.array([1, 2, 3, 4, 5, 6, 7, 8, 9])
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 2)
+        t.call("dot")
+        # 1*1 + 2*3 + 3*5 = 22
+        t.check_scalar("a0", 22)
+        t.execute()
+
+    def test_both_strides(self):
+        t = AssemblyTest(self, "dot.s")
+        v0 = t.array([1, 0, 2, 0, 3])
+        v1 = t.array([4, 0, 0, 5, 0, 0, 6])
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 2)
+        t.input_scalar("a4", 3)
+        t.call("dot")
+        # 1*4 + 2*5 + 3*6 = 32
+        t.check_scalar("a0", 32)
+        t.execute()
+
+    def test_single_element(self):
+        t = AssemblyTest(self, "dot.s")
+        v0 = t.array([7])
+        v1 = t.array([-3])
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
+        t.input_scalar("a2", 1)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 1)
+        t.call("dot")
+        t.check_scalar("a0", -21)
+        t.execute()
+
+    def test_negative_values(self):
+        t = AssemblyTest(self, "dot.s")
+        v0 = t.array([-1, 2, -3])
+        v1 = t.array([4, -5, -6])
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 1)
+        t.call("dot")
+        # (-1)*4 + 2*(-5) + (-3)*(-6) = 4
+        t.check_scalar("a0", 4)
+        t.execute()
+
+    def test_length_zero(self):
+        t = AssemblyTest(self, "dot.s")
+        v0 = t.array([1, 2, 3])
+        v1 = t.array([1, 2, 3])
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
+        t.input_scalar("a2", 0)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 1)
+        t.call("dot")
+        t.execute(code=75)
+
+    def test_length_negative(self):
+        t = AssemblyTest(self, "dot.s")
+        v0 = t.array([1, 2, 3])
+        v1 = t.array([1, 2, 3])
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
+        t.input_scalar("a2", -1)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 1)
+        t.call("dot")
+        t.execute(code=75)
+
+    def test_stride0_zero(self):
+        t = AssemblyTest(self, "dot.s")
+        v0 = t.array([1, 2, 3])
+        v1 = t.array([1, 2, 3])
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 0)
+        t.input_scalar("a4", 1)
+        t.call("dot")
+        t.execute(code=76)
+
+    def test_stride0_negative(self):
+        t = AssemblyTest(self, "dot.s")
+        v0 = t.array([1, 2, 3])
+        v1 = t.array([1, 2, 3])
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", -2)
+        t.input_scalar("a4", 1)
+        t.call("dot")
+        t.execute(code=76)
+
+    def test_stride1_zero(self):
+        t = AssemblyTest(self, "dot.s")
+        v0 = t.array([1, 2, 3])
+        v1 = t.array([1, 2, 3])
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", 0)
+        t.call("dot")
+        t.execute(code=76)
+
+    def test_stride1_negative(self):
+        t = AssemblyTest(self, "dot.s")
+        v0 = t.array([1, 2, 3])
+        v1 = t.array([1, 2, 3])
+        t.input_array("a0", v0)
+        t.input_array("a1", v1)
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 1)
+        t.input_scalar("a4", -2)
+        t.call("dot")
+        t.execute(code=76)
 
     @classmethod
     def tearDownClass(cls):
@@ -161,19 +291,24 @@ class TestMatmul(TestCase):
         # create arrays for the arguments and to store the result
         array0 = t.array(m0)
         array1 = t.array(m1)
-        array_out = t.array([0] * len(result))
+        array_out = t.array([0] * max(len(result), 1))
 
         # load address of input matrices and set their dimensions
-        raise NotImplementedError("TODO")
-        # TODO
+        t.input_array("a0", array0)
+        t.input_scalar("a1", m0_rows)
+        t.input_scalar("a2", m0_cols)
+        t.input_array("a3", array1)
+        t.input_scalar("a4", m1_rows)
+        t.input_scalar("a5", m1_cols)
         # load address of output array
-        # TODO
+        t.input_array("a6", array_out)
 
         # call the matmul function
         t.call("matmul")
 
         # check the content of the output array
-        # TODO
+        if code == 0:
+            t.check_array(array_out, result)
 
         # generate the assembly file and run it through venus, we expect the simulation to exit with code `code`
         t.execute(code=code)
@@ -184,6 +319,57 @@ class TestMatmul(TestCase):
             [1, 2, 3, 4, 5, 6, 7, 8, 9], 3, 3,
             [30, 36, 42, 66, 81, 96, 102, 126, 150]
         )
+
+    def test_rectangular(self):
+        self.do_matmul(
+            [1, 2, 3, 4, 5, 6], 2, 3,
+            [7, 8, 9, 10, 11, 12], 3, 2,
+            [58, 64, 139, 154]
+        )
+
+    def test_1x1(self):
+        self.do_matmul(
+            [5], 1, 1,
+            [-3], 1, 1,
+            [-15]
+        )
+
+    def test_row_times_col(self):
+        self.do_matmul(
+            [1, -2, 3], 1, 3,
+            [4, 5, -6], 3, 1,
+            [-24]
+        )
+
+    def test_col_times_row(self):
+        self.do_matmul(
+            [1, 2, 3], 3, 1,
+            [4, -5], 1, 2,
+            [4, -5, 8, -10, 12, -15]
+        )
+
+    def test_m0_height_invalid(self):
+        self.do_matmul([1], 0, 1, [1], 1, 1, [0], code=72)
+
+    def test_m0_width_invalid(self):
+        self.do_matmul([1], 1, -1, [1], 1, 1, [0], code=72)
+
+    def test_m1_height_invalid(self):
+        self.do_matmul([1], 1, 1, [1], 0, 1, [0], code=73)
+
+    def test_m1_width_invalid(self):
+        self.do_matmul([1], 1, 1, [1], 1, -1, [0], code=73)
+
+    def test_dimension_mismatch(self):
+        self.do_matmul(
+            [1, 2, 3, 4, 5, 6], 2, 3,
+            [1, 2, 3, 4], 2, 2,
+            [0],
+            code=74
+        )
+
+    def test_error_order_m0_before_m1(self):
+        self.do_matmul([1], 0, 1, [1], 0, 1, [0], code=72)
 
     @classmethod
     def tearDownClass(cls):
@@ -202,20 +388,35 @@ class TestReadMatrix(TestCase):
         cols = t.array([-1])
 
         # load the addresses to the output parameters into the argument registers
-        raise NotImplementedError("TODO")
-        # TODO
+        t.input_array("a1", rows)
+        t.input_array("a2", cols)
 
         # call the read_matrix function
         t.call("read_matrix")
 
         # check the output from the function
-        # TODO
+        if code == 0:
+            t.check_array(rows, [3])
+            t.check_array(cols, [3])
+            t.check_array_pointer("a0", [1, 2, 3, 4, 5, 6, 7, 8, 9])
 
         # generate assembly and run it through venus
         t.execute(fail=fail, code=code)
 
     def test_simple(self):
         self.do_read_matrix()
+
+    def test_malloc_exception(self):
+        self.do_read_matrix(fail='malloc', code=88)
+
+    def test_fopen_exception(self):
+        self.do_read_matrix(fail='fopen', code=90)
+
+    def test_fread_exception(self):
+        self.do_read_matrix(fail='fread', code=91)
+
+    def test_fclose_exception(self):
+        self.do_read_matrix(fail='fclose', code=92)
 
     @classmethod
     def tearDownClass(cls):
@@ -230,17 +431,28 @@ class TestWriteMatrix(TestCase):
         # load output file name into a0 register
         t.input_write_filename("a0", outfile)
         # load input array and other arguments
-        raise NotImplementedError("TODO")
-        # TODO
+        t.input_array("a1", t.array([1, 2, 3, 4, 5, 6, 7, 8, 9]))
+        t.input_scalar("a2", 3)
+        t.input_scalar("a3", 3)
         # call `write_matrix` function
         t.call("write_matrix")
         # generate assembly and run it through venus
         t.execute(fail=fail, code=code)
         # compare the output file against the reference
-        t.check_file_output(outfile, "outputs/test_write_matrix/reference.bin")
+        if code == 0:
+            t.check_file_output(outfile, "outputs/test_write_matrix/reference.bin")
 
     def test_simple(self):
         self.do_write_matrix()
+
+    def test_fopen_exception(self):
+        self.do_write_matrix(fail='fopen', code=93)
+
+    def test_fwrite_exception(self):
+        self.do_write_matrix(fail='fwrite', code=94)
+
+    def test_fclose_exception(self):
+        self.do_write_matrix(fail='fclose', code=95)
 
     @classmethod
     def tearDownClass(cls):
@@ -265,15 +477,45 @@ class TestClassify(TestCase):
         ref_file = "outputs/test_basic_main/reference0.bin"
         args = ["inputs/simple0/bin/m0.bin", "inputs/simple0/bin/m1.bin",
                 "inputs/simple0/bin/inputs/input0.bin", out_file]
+        t.input_scalar("a2", 0)
         # call classify function
         t.call("classify")
+        t.check_scalar("a0", 2)
         # generate assembly and pass program arguments directly to venus
         t.execute(args=args)
 
-        # compare the output file and
-        raise NotImplementedError("TODO")
-        # TODO
-        # compare the classification output with `check_stdout`
+        # compare the output file and classification output
+        t.check_file_output(out_file, ref_file)
+        t.check_stdout("2")
+
+    def test_simple0_input0_no_print(self):
+        t = self.make_test()
+        out_file = "outputs/test_basic_main/student0_silent.bin"
+        ref_file = "outputs/test_basic_main/reference0.bin"
+        args = ["inputs/simple0/bin/m0.bin", "inputs/simple0/bin/m1.bin",
+                "inputs/simple0/bin/inputs/input0.bin", out_file]
+        t.input_scalar("a2", 1)
+        t.call("classify")
+        t.check_scalar("a0", 2)
+        t.execute(args=args)
+        t.check_file_output(out_file, ref_file)
+        t.check_stdout("")
+
+    def test_wrong_argc(self):
+        t = self.make_test()
+        args = ["inputs/simple0/bin/m0.bin", "inputs/simple0/bin/m1.bin"]
+        t.input_scalar("a2", 0)
+        t.call("classify")
+        t.execute(args=args, code=89)
+
+    def test_malloc_fail(self):
+        t = self.make_test()
+        out_file = "outputs/test_basic_main/student0.bin"
+        args = ["inputs/simple0/bin/m0.bin", "inputs/simple0/bin/m1.bin",
+                "inputs/simple0/bin/inputs/input0.bin", out_file]
+        t.input_scalar("a2", 0)
+        t.call("classify")
+        t.execute(args=args, fail="malloc", code=88)
 
     @classmethod
     def tearDownClass(cls):
