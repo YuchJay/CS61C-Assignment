@@ -31,7 +31,7 @@ class LogisimTest():
         stdinf = open("nul")
       except Exception as e:
          print("Could not open nul or /dev/null. Program will most likely error now.")
-    proc = subprocess.Popen(["java", "-jar", logisim_location, "-tty", "table", self.circ_path],
+    proc = subprocess.Popen(["java", "-jar", logisim_location, "-tty", "table,binary", self.circ_path],
                             cwd=self.group_path, stdin=stdinf, stdout=subprocess.PIPE)
     try:
       reference = open(self.trace_path)
@@ -54,9 +54,14 @@ def compare_unbounded(student_out, reference_out, filename):
     line2 = reference_out.readline().rstrip()
     if line2 == "":
       break
+    # Newer logisim-evolution (3.8+) prints a header row in table mode.
+    if line1 and re.search(r"[^01xXzZuU\s]", line1):
+      line1 = student_out.readline().rstrip().decode("utf-8", "namereplace")
     student_output_array.append(line1)
-    m = re.match(line2, line1)
-    if m == None or m.start() != 0 or m.end() != len(line2):
+    norm1 = re.sub(r"\s+", "", line1)
+    norm2 = re.sub(r"\s+", "", line2)
+    m = re.match(norm2, norm1)
+    if m == None or m.start() != 0 or m.end() != len(norm2):
       passed = False
   with open(filename, "w") as student_output:
     for line in student_output_array:
